@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ᓀᐦᐃᔭᐍᐏᐣ — Cree Decipherer</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inconsolata:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0a0906;
+  --bg2:      #131109;
+  --bg3:      #1c1810;
+  --border:   #2e2a1e;
+  --border2:  #4a4232;
+  --text:     #d8cdb8;
+  --text2:    #8a7e68;
+  --text3:    #4a4234;
+  --gold:     #b89050;
+  --gold2:    #8a6830;
+  --gold-glow:#b8905033;
+  --red:      #8b2020;
+  --green:    #1a4a2a;
+  --green2:   #2a7a3a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 1rem 5rem;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Scanline effect */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 100;
+}
+
+.container { width: 100%; max-width: 680px; }
+
+/* Header */
+header {
+  text-align: center;
+  margin-bottom: 3rem;
+  position: relative;
+}
+
+.header-eyebrow {
+  font-family: 'Inconsolata', monospace;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: var(--text3);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.header-syl {
+  font-size: 36px;
+  letter-spacing: 8px;
+  color: var(--gold);
+  display: block;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 0 40px var(--gold-glow);
+}
+
+h1 {
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.25em;
+  color: var(--text2);
+  text-transform: uppercase;
+  font-family: 'Inconsolata', monospace;
+}
+
+.divider {
+  width: 120px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold2), transparent);
+  margin: 1.5rem auto;
+}
+
+/* Input section */
+.input-section {
+  margin-bottom: 2rem;
+}
+
+.input-label {
+  font-family: 'Inconsolata', monospace;
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+textarea {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 16px;
+  font-size: 28px;
+  font-family: 'Cormorant Garamond', serif;
+  color: var(--text);
+  letter-spacing: 4px;
+  line-height: 1.6;
+  resize: none;
+  outline: none;
+  min-height: 100px;
+  transition: border-color 0.2s;
+}
+
+textarea::placeholder {
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  color: var(--text3);
+  font-style: italic;
+}
+
+textarea:focus {
+  border-color: var(--gold2);
+  box-shadow: 0 0 20px var(--gold-glow);
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+button {
+  font-family: 'Inconsolata', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s;
+  padding: 8px 20px;
+}
+
+.btn-decode {
+  background: var(--gold2);
+  border: 1px solid var(--gold);
+  color: var(--bg);
+  font-weight: 400;
+  flex: 1;
+}
+.btn-decode:hover { background: var(--gold); }
+.btn-decode:active { transform: scale(0.98); }
+
+.btn-clear {
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--text3);
+}
+.btn-clear:hover { border-color: var(--red); color: var(--red); }
+
+/* Results */
+.results {
+  margin-top: 1.5rem;
+  min-height: 60px;
+}
+
+.result-line {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 16px;
+  border-left: 2px solid var(--border);
+  margin-bottom: 6px;
+  background: var(--bg2);
+  animation: fadeIn 0.3s ease;
+  position: relative;
+}
+
+.result-line.found {
+  border-left-color: var(--gold2);
+  background: linear-gradient(to right, #1a150800, var(--bg2));
+}
+
+.result-line.not-found {
+  border-left-color: var(--red);
+  opacity: 0.7;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.result-syl {
+  font-size: 22px;
+  color: var(--gold);
+  letter-spacing: 2px;
+  min-width: 80px;
+  flex-shrink: 0;
+}
+
+.result-arrow {
+  font-family: 'Inconsolata', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  flex-shrink: 0;
+}
+
+.result-en {
+  font-size: 18px;
+  font-style: italic;
+  color: var(--text);
+  flex: 1;
+}
+
+.result-rom {
+  font-family: 'Inconsolata', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.05em;
+}
+
+.result-unknown {
+  font-family: 'Inconsolata', monospace;
+  font-size: 11px;
+  color: var(--text3);
+  font-style: normal;
+  flex: 1;
+}
+
+/* Full sentence translation */
+.sentence-box {
+  margin-top: 1.5rem;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--gold2);
+  padding: 16px 20px;
+  background: var(--bg2);
+  display: none;
+}
+
+.sentence-box.visible { display: block; animation: fadeIn 0.4s ease; }
+
+.sentence-label {
+  font-family: 'Inconsolata', monospace;
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 10px;
+}
+
+.sentence-text {
+  font-size: 20px;
+  font-style: italic;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+/* Status bar */
+.status-bar {
+  font-family: 'Inconsolata', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.1em;
+  margin-top: 10px;
+  height: 14px;
+}
+
+.status-bar.ok { color: var(--green2); }
+.status-bar.err { color: var(--red); }
+
+/* Hint */
+.hint {
+  margin-top: 2.5rem;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--border2);
+}
+
+.hint-label {
+  font-family: 'Inconsolata', monospace;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--text3);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.hint-text {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.7;
+  font-style: italic;
+}
+
+/* Keyboard hint */
+.kbd-hint {
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.kbd-hint a {
+  font-family: 'Inconsolata', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--text3);
+  text-transform: uppercase;
+  text-decoration: none;
+  border-bottom: 1px solid var(--border2);
+  padding-bottom: 2px;
+  transition: color 0.15s;
+}
+.kbd-hint a:hover { color: var(--gold); border-color: var(--gold2); }
+
+footer {
+  margin-top: 4rem;
+  text-align: center;
+  font-family: 'Inconsolata', monospace;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--text3);
+  text-transform: uppercase;
+}
+
+/* Keyboard */
+.kbd-section {
+  margin-top: 2rem;
+  border: 1px solid var(--border);
+  padding: 16px;
+  background: var(--bg2);
+}
+
+.kbd-section-label {
+  font-family: 'Inconsolata', monospace;
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 12px;
+}
+
+.kbd-group {
+  margin-bottom: 10px;
+}
+
+.kbd-group-name {
+  font-family: 'Inconsolata', monospace;
+  font-size: 8px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 6px;
+  opacity: 0.7;
+}
+
+.kbd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.key {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.1s;
+  gap: 1px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.key:hover {
+  background: var(--bg3);
+  border-color: var(--gold2);
+  box-shadow: 0 0 8px var(--gold-glow);
+}
+
+.key:active { transform: scale(0.92); background: #2a2010; }
+
+
+
+.key-syl { font-size: 18px; color: var(--gold); line-height: 1; }
+.key-rom { font-family: 'Inconsolata', monospace; font-size: 8px; color: var(--text3); }
+
+.key.action-key {
+  width: 70px;
+  background: none;
+  border-color: var(--border2);
+}
+.key.action-key .key-syl { font-size: 11px; color: var(--text2); letter-spacing: 0.05em; }
+.key.action-key:hover { border-color: var(--red); }
+
+.key.space-key { width: 100px; }
+.key.stop-key { border-color: var(--gold2); background: #1a1200; }
+.key.stop-key .key-syl { color: var(--gold); }
+
+@media (max-width: 480px) {
+  textarea { font-size: 22px; }
+  .result-syl { font-size: 18px; }
+  .result-en { font-size: 16px; }
+  .key { width: 40px; height: 40px; }
+  .key-syl { font-size: 16px; }
+  .key.action-key { width: 58px; }
+  .key.space-key { width: 80px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-eyebrow">Plains Cree · nêhiyawêwin</div>
+
+    <!-- Wigwam SVG -->
+    <svg viewBox="0 0 200 140" width="120" height="84" style="display:block;margin:0 auto 1rem;" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="glow" cx="50%" cy="80%" r="50%">
+          <stop offset="0%" stop-color="#b89050" stop-opacity="0.25"/>
+          <stop offset="100%" stop-color="#b89050" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <!-- Ground glow -->
+      <ellipse cx="100" cy="128" rx="70" ry="10" fill="url(#glow)"/>
+      <!-- Shadow ground line -->
+      <line x1="30" y1="128" x2="170" y2="128" stroke="#4a4232" stroke-width="0.5"/>
+      <!-- Main poles / tipi silhouette -->
+      <!-- Left side of tipi -->
+      <line x1="100" y1="10" x2="38" y2="128" stroke="#8a6830" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="100" y1="10" x2="55" y2="128" stroke="#b89050" stroke-width="0.8" stroke-linecap="round"/>
+      <line x1="100" y1="10" x2="70" y2="128" stroke="#8a6830" stroke-width="0.6" stroke-linecap="round"/>
+      <!-- Right side of tipi -->
+      <line x1="100" y1="10" x2="162" y2="128" stroke="#8a6830" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="100" y1="10" x2="145" y2="128" stroke="#b89050" stroke-width="0.8" stroke-linecap="round"/>
+      <line x1="100" y1="10" x2="130" y2="128" stroke="#8a6830" stroke-width="0.6" stroke-linecap="round"/>
+      <!-- Tipi outline fill -->
+      <polygon points="100,10 38,128 162,128" fill="#0a0906" stroke="none"/>
+      <!-- Tipi outline -->
+      <polyline points="100,10 38,128 162,128 100,10" fill="none" stroke="#b89050" stroke-width="1.5" stroke-linejoin="round"/>
+      <!-- Decorative horizontal bands -->
+      <line x1="58" y1="80" x2="142" y2="80" stroke="#4a4232" stroke-width="0.5"/>
+      <line x1="48" y1="104" x2="152" y2="104" stroke="#4a4232" stroke-width="0.5"/>
+      <!-- Door opening -->
+      <path d="M88,128 Q100,110 112,128" fill="#1c1810" stroke="#8a6830" stroke-width="0.8"/>
+      <!-- Smoke hole top -->
+      <ellipse cx="100" cy="10" rx="3" ry="2" fill="none" stroke="#b89050" stroke-width="0.8"/>
+      <!-- Top poles sticking out -->
+      <line x1="100" y1="8" x2="88" y2="0" stroke="#8a6830" stroke-width="0.8" stroke-linecap="round"/>
+      <line x1="100" y1="8" x2="94" y2="-1" stroke="#b89050" stroke-width="0.6" stroke-linecap="round"/>
+      <line x1="100" y1="8" x2="112" y2="0" stroke="#8a6830" stroke-width="0.8" stroke-linecap="round"/>
+      <line x1="100" y1="8" x2="106" y2="-1" stroke="#b89050" stroke-width="0.6" stroke-linecap="round"/>
+      <!-- Small decorative symbols on tipi -->
+      <circle cx="100" cy="55" r="3" fill="none" stroke="#4a4232" stroke-width="0.6"/>
+      <line x1="97" y1="55" x2="103" y2="55" stroke="#4a4232" stroke-width="0.5"/>
+      <line x1="100" y1="52" x2="100" y2="58" stroke="#4a4232" stroke-width="0.5"/>
+    </svg>
+
+    <span class="header-syl">ᓀᐦᐃᔭᐍᐏᐣ</span>
+    <h1>Cree Decipherer</h1>
+    <div class="divider"></div>
+  </header>
+
+  <div class="input-section">
+    <label class="input-label" for="input">Enter Cree syllabics</label>
+    <div class="input-wrap">
+      <textarea
+        id="input"
+        rows="3"
+        placeholder="Paste or type syllabic characters here… ᐱᓯᒼ ᐁᑯᑌ"
+        spellcheck="false"
+        autocomplete="off"
+      ></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn-decode" onclick="decode()">Decipher ↓</button>
+      <button class="btn-clear" onclick="clearAll()">Clear</button>
+    </div>
+    <div class="status-bar" id="status"></div>
+  </div>
+
+  <div class="results" id="results"></div>
+  <div class="sentence-box" id="sentence-box">
+    <div class="sentence-label">Full reading</div>
+    <div class="sentence-text" id="sentence-text"></div>
+  </div>
+
+  <!-- KEYBOARD -->
+  <div class="kbd-section">
+    <div class="kbd-section-label">Cree syllabic keyboard</div>
+    <div class="kbd-row" id="mixed-row"></div>
+    <div class="kbd-group" style="margin-top:10px;">
+      <div class="kbd-group-name">Finals &amp; punctuation</div>
+      <div class="kbd-row" id="finals-row"></div>
+    </div>
+    <div class="kbd-row" style="margin-top:8px;">
+      <div class="key space-key action-key" onclick="kbdAdd(' ')"><span class="key-syl">SPACE</span></div>
+      <div class="key action-key" onclick="kbdBackspace()"><span class="key-syl">&#x2190; DEL</span></div>
+      <div class="key action-key" onclick="kbdClear()"><span class="key-syl">CLEAR</span></div>
+    </div>
+  </div>
+
+  <div class="hint">
+    <div class="hint-label">How to use</div>
+    <div class="hint-text">
+      Type using the keyboard above or paste syllabic characters directly, then press <em>Decipher</em> or Enter.
+      Each word is looked up individually and the sentence box shows a combined reading.
+    </div>
+  </div>
+
+  <footer>
+    Plains Cree Syllabics · Dictionary based on itwêwina (University of Alberta) &amp; Alberta Elders' Cree Dictionary
+  </footer>
+
+</div>
+
+<script>
+var dict = {
+  // Core words from the game
+  "ᐱᓯᒼ":           ["Pisim",           "sun / moon"],
+  "ᓂᓰᒥᐢ":          ["nisîmis",         "my younger brother"],
+  "ᐅᐦᒋ":           ["ohci",            "dedicated to"],
+  "ᐁᑯᑌ":           ["êkotê",           "farewell / goodbye"],
+  "ᓂᑯᐢᑌᐣ":         ["nikostên",        "I am afraid / I fear"],
+  "ᓂᐸᐦᐃᐠ":         ["nipahik",         "he will kill me"],
+  "ᑲᓈᐦᐃᓇᒥᐠ":       ["kanâhinamik",     "he'll bury me"],
+  "ᑲᓈᐦᐃᓇᒥᕁ":       ["kanâhinamik",     "he'll bury me"],
+  "ᑲᓈᐦᐃᓇᒥ":        ["kanâhinami",      "he'll bury me"],
+  "ᐆᑕ":            ["ôta",             "here"],
+  "ᐸᑭᑎᓂᐠ":         ["pakitinik",       "forgive me"],
+  "ᑳᑭᑫ":           ["kâkikê",          "forever / eternally"],
+  "ᐲᐦᒋ":           ["pîhci",           "inside / within"],
+  "ᐆᒪ":            ["ôma",             "this / that"],
+
+  // Additional vocabulary
+  "ᐊᓯᓂᕀ":          ["asiniy",          "stone / rock"],
+  "ᓂᔭ":            ["niya",            "I / me"],
+  "ᓂᐢᑌᐢ":          ["nistês",          "my older brother"],
+  "ᓂᒥᐢ":           ["nimis",           "my older sister"],
+  "ᓂᑖᓂᐢ":          ["nitânis",         "my daughter"],
+  "ᑭᓵᑭᐦᐃᑎᐣ":       ["kisâkihitin",     "I love you"],
+  "ᒥᔭᐤ":           ["miywâsin",        "it is good"],
+  "ᒥᑐᓂ":           ["mitoni",          "very / truly"],
+  "ᓇᒨᔭ":           ["namôya",          "no / not"],
+  "ᐋᐦᐊ":           ["âha",             "yes"],
+  "ᑕᓇᓯ":           ["tansi",           "hello / greetings"],
+  "ᒫᐦᑎ":           ["mâhti",           "please"],
+  "ᐁᑯᓯ":           ["êkosi",           "so / that is all"],
+  "ᐎᔭ":            ["wiya",            "he / she"],
+  "ᑮᔭ":            ["kiya",            "you"],
+  "ᒥᓯᐌ":           ["misiwe",          "all / everyone"],
+  "ᐁ":             ["ê-",              "conjunction / that (clause)"],
+  "ᑕ":             ["ta-",             "future marker"],
+
+  // The language itself
+  "ᓀᐦᐃᔭᐍᐏᐣ":        ["nêhiyawêwin",     "the Cree language"],
+
+  // Nature
+  "ᐊᐢᑭᕀ":          ["askiy",           "earth / land"],
+  "ᓰᐱᕀ":           ["sîpiy",           "river"],
+  "ᓂᐱᕀ":           ["nipiy",           "water"],
+  "ᐃᐢᑯᑌᐤ":         ["iskotêw",         "fire"],
+  "ᒌᐍᑎᐣ":          ["cîwetin",         "north wind"],
+};
+
+// Punctuation to strip
+var punct = /[᙮\.\,\!\?\-—\s]+/g;
+
+function tokenize(str) {
+  // Split on spaces and Cree full-stop ᙮ but keep tokens
+  return str.split(/[\s᙮]+/).map(function(t){ return t.replace(/[\.—\-]/g,'').trim(); }).filter(Boolean);
+}
+
+function decode() {
+  var raw = document.getElementById('input').value.trim();
+  var resultsEl = document.getElementById('results');
+  var sentenceBox = document.getElementById('sentence-box');
+  var sentenceText = document.getElementById('sentence-text');
+  var status = document.getElementById('status');
+
+  resultsEl.innerHTML = '';
+  sentenceBox.classList.remove('visible');
+
+  if (!raw) {
+    status.textContent = '— no input —';
+    status.className = 'status-bar';
+    return;
+  }
+
+  var tokens = tokenize(raw);
+  if (!tokens.length) {
+    status.textContent = 'No recognizable tokens found.';
+    status.className = 'status-bar err';
+    return;
+  }
+
+  var foundCount = 0;
+  var sentenceParts = [];
+
+  tokens.forEach(function(tok, i) {
+    var entry = dict[tok];
+    var div = document.createElement('div');
+
+    if (entry) {
+      foundCount++;
+      div.className = 'result-line found';
+      div.style.animationDelay = (i * 0.06) + 's';
+      div.innerHTML =
+        '<span class="result-syl">' + tok + '</span>' +
+        '<span class="result-arrow">→</span>' +
+        '<span class="result-en">' + entry[1] + '</span>' +
+        '<span class="result-rom">' + entry[0] + '</span>';
+      sentenceParts.push(entry[1]);
+    } else {
+      div.className = 'result-line not-found';
+      div.style.animationDelay = (i * 0.06) + 's';
+      div.innerHTML =
+        '<span class="result-syl">' + tok + '</span>' +
+        '<span class="result-arrow">→</span>' +
+        '<span class="result-unknown">not in dictionary</span>';
+    }
+    resultsEl.appendChild(div);
+  });
+
+  // Status
+  if (foundCount === tokens.length) {
+    status.textContent = '✓ ' + foundCount + ' / ' + tokens.length + ' words decoded';
+    status.className = 'status-bar ok';
+  } else if (foundCount === 0) {
+    status.textContent = '✗ no words recognized';
+    status.className = 'status-bar err';
+  } else {
+    status.textContent = foundCount + ' / ' + tokens.length + ' words decoded';
+    status.className = 'status-bar';
+  }
+
+  // Sentence
+  if (sentenceParts.length > 0) {
+    sentenceText.textContent = sentenceParts.join(' · ');
+    sentenceBox.classList.add('visible');
+  }
+}
+
+function clearAll() {
+  document.getElementById('input').value = '';
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('sentence-box').classList.remove('visible');
+  document.getElementById('status').textContent = '';
+  document.getElementById('status').className = 'status-bar';
+}
+
+// Decode on Enter (Shift+Enter for newline)
+document.getElementById('input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    decode();
+  }
+});
+
+// ── Keyboard ─────────────────────────────────────────────────────────────────
+// Symbols actually used in our game texts — marked with .used style
+var usedKeys = [
+  ["\u14B2","\u1439"],  // ᐱ pi  ᐸ pa — from ᐱᓯᒼ
+  ["\u1439","pi\u014D"],
+  ["\u1439","pa"],
+  ["\u1401","e"],       // ᐁ e
+  ["\u1406","\u00f4"],  // ᐆ ô
+  ["\u14C2","ni"],      // ᓂ ni
+  ["\u14C0","ne"],      // ᓀ ne
+  ["\u14C7","na"],      // ᓇ na
+  ["\u14B0","s\u00ee"], // ᓰ sî
+  ["\u14BC","mo"],      // ᒧ mo
+  ["\u1450","to"],      // ᑐ to
+  ["\u1455","ta"],      // ᑕ ta
+  ["\u1472","ka"],      // ᑲ ka
+  ["\u146B","ke"],      // ᑫ ke
+  ["\u146F","ko"],      // ᑯ ko
+  ["\u1473","k\u00e2"], // ᑳ kâ
+  ["\u14A6","m\u00ee"], // ᒦ mî  -- from ᒥᑐᓂ
+  ["\u14A5","mi"],      // ᒥ mi
+  ["\u1434","p\u00f4"], // ᐴ pô -- from ᐱᓯᒼ vicinity
+  ["\u148B","ci"],      // ᒋ ci
+  ["\u1490","ca"],      // ᒐ ca
+  ["\u146D","ki"],      // ᑭ ki
+  ["\u1418","wa"],      // ᐘ wa
+  ["\u14AF","si"],      // ᓯ si
+  ["\u1426","h"],       // ᐦ h  -- finals
+];
+
+// 10 extra similar-looking syllabics
+var extraKeys = [
+  ["\u1431","pi"],      // ᐱ pi
+  ["\u1438","pa"],      // ᐸ pa
+  ["\u1403","i"],       // ᐃ i
+  ["\u140A","a"],       // ᐊ a
+  ["\u14D4","se"],      // ᓭ se
+  ["\u14B4","sa"],      // ᓴ sa
+  ["\u14AA","ma"],      // ᒪ ma
+  ["\u14AB","m\u00e2"], // ᒫ mâ
+  ["\u1455","ta"],      // ᑕ ta (again for group)
+  ["\u1456","t\u00e2"], // ᑖ tâ
+  ["\u146E","k\u00ee"], // ᑮ kî
+  ["\u1470","k\u00f4"], // ᑰ kô
+];
+
+// Finals row — the actual small consonant finals used in our words
+var finalsKeys = [
+  ["\u1412","w"],       // ᐒ  -- wô area, reused as w-vowel
+  ["\u1422","s"],       // ᐢ s final
+  ["\u1423","n"],       // ᐣ n final
+  ["\u1420","k"],       // ᐠ k final
+  ["\u141C","p"],       // ᑊ p final — approx
+  ["\u14BB","m"],       // ᒻ m final
+  ["\u1424","w"],       // ᐤ w final
+  ["\u1450","y\u00b2"], // ᑐ — reused; actual y-final below
+  ["\u1450","to"],
+  ["\u14BC","mo"],
+];
+
+// Actual finals used in our game words
+var realFinals = [
+  ["\u14BC","mo"],  // ᒼ  m-final (in ᐱᓯᒼ)
+  ["\u1422","s"],   // ᐢ  s-final (in ᓂᓰᒥᐢ)
+  ["\u1423","n"],   // ᐣ  n-final (in ᓂᑯᐢᑌᐣ)
+  ["\u1420","k"],   // ᐠ  k-final (in ᓂᐸᐦᐃᐠ, ᑲᓈᐦᐃᓇᒥᐠ)
+  ["\u14A8","m\u00f4"], // ᒨ mô
+  ["\u1450","\u1450"],  // placeholder — use real y-final
+  ["\u1426","h"],   // ᐦ h
+  ["\u14BB","m-f"], // ᒻ m final
+  ["\u1413","w\u00f4"], // ᐓ wô
+  ["\u1404","\u00ee"],  // ᐄ î vowel
+  ["\u1406","\u00f4"],  // ᐆ ô vowel
+  ["\u140B","\u00e2"],  // ᐋ â vowel
+];
+
+// Build the actual unique symbols from our game dictionary keys
+function getUsedSymbols() {
+  var allSyls = "ᐱᓯᒼᓂᓰᒥᐢᐅᐦᒋᐁᑯᑌᓂᑯᐢᑌᐣᓂᐸᐦᐃᐠᑲᓈᐦᐃᓇᒥᐠᐆᑕᐸᑭᑎᓂᐠᑳᑭᑫᐲᐦᒋᐆᒪ";
+  var seen = {};
+  var result = [];
+  var arr = Array.from(allSyls);
+  for (var i = 0; i < arr.length; i++) {
+    var c = arr[i];
+    if (!seen[c]) { seen[c] = true; result.push(c); }
+  }
+  return result;
+}
+
+// Extra 10 visually similar
+var extra10 = ["ᐯ","ᐊ","ᐃ","ᒐ","ᓭ","ᑌ","ᑕ","ᒪ","ᐘ","ᓇ"];
+
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function buildKbd() {
+  var mixedRow = document.getElementById('mixed-row');
+  var finRow   = document.getElementById('finals-row');
+
+  // Merge used + extra, shuffle together
+  var all = getUsedSymbols().concat(extra10);
+  var mixed = shuffle(all);
+  mixed.forEach(function(sym) {
+    mixedRow.appendChild(makeKey(sym));
+  });
+
+  // Finals row
+  var fin = ["ᐢ","ᐣ","ᐠ","ᐦ","ᒻ","ᐤ","ᕀ","ᕁ","ᑦ"];
+  fin.forEach(function(sym) { finRow.appendChild(makeKey(sym)); });
+
+  // Cree full stop
+  var stop = document.createElement('div');
+  stop.className = 'key stop-key';
+  stop.innerHTML = '<span class="key-syl">᙮</span>';
+  stop.onclick = function() { kbdAdd('᙮'); };
+  finRow.appendChild(stop);
+}
+
+function makeKey(sym) {
+  var k = document.createElement('div');
+  k.className = 'key';
+  k.innerHTML = '<span class="key-syl">' + sym + '</span>';
+  k.onclick = function() { kbdAdd(sym); };
+  return k;
+}
+
+function kbdAdd(sym) {
+  var ta = document.getElementById('input');
+  var pos = ta.selectionStart;
+  var val = ta.value;
+  ta.value = val.slice(0, pos) + sym + val.slice(pos);
+  ta.selectionStart = ta.selectionEnd = pos + sym.length;
+  ta.focus();
+}
+
+function kbdBackspace() {
+  var ta = document.getElementById('input');
+  var pos = ta.selectionStart;
+  if (pos === 0) return;
+  var val = Array.from(ta.value);
+  val.splice(pos - 1, 1);
+  ta.value = val.join('');
+  ta.selectionStart = ta.selectionEnd = pos - 1;
+  ta.focus();
+}
+
+function kbdClear() {
+  clearAll();
+}
+
+buildKbd();
+</script>
+</body>
+</html>
